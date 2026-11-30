@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS5 Frame Analyzer — quanti fotogrammi vedi davvero?</title>
+<meta name="description" content="Misura gli FPS realmente visualizzati in uno stream di gioco (PS5, Chiaki-ng, remote play) direttamente dalla finestra catturata su Windows 11.">
+<meta property="og:title" content="PS5 Frame Analyzer">
+<meta property="og:description" content="Stima i fotogrammi distinti visualizzati in uno stream, senza telemetria della console.">
+<meta property="og:image" content="img/dashboard.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111722'/><path d='M20 68h60M24 52l12-14 10 10 12-20 14 24' stroke='%2365e0b2' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root {
+    --bg: #0b1017;
+    --bg-soft: #111722;
+    --card: #182230;
+    --line: #28384d;
+    --text: #e8edf5;
+    --muted: #9aa8bb;
+    --ok: #65e0b2;
+    --warn: #f5c451;
+    --info: #7ec7ff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1100px 600px at 15% -10%, #17303a 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    font: 16px/1.65 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--info); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(10px);
+    background: rgba(11, 16, 23, .78);
+    border-bottom: 1px solid var(--line);
+  }
+  header .wrap { display: flex; align-items: center; gap: 18px; height: 60px; }
+  .brand { font-weight: 700; letter-spacing: .2px; color: var(--text); }
+  .brand span { color: var(--ok); }
+  nav { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
+  nav a { color: var(--muted); }
+  nav a:hover { color: var(--text); text-decoration: none; }
+  @media (max-width: 720px) { nav { display: none; } }
+
+  .hero { padding: 72px 0 40px; }
+  .pillrow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .pill {
+    font-size: 12.5px; color: var(--muted);
+    border: 1px solid var(--line); background: var(--bg-soft);
+    border-radius: 999px; padding: 4px 11px;
+  }
+  .pill b { color: var(--text); font-weight: 600; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -1px; }
+  h1 em { font-style: normal; color: var(--ok); }
+  .lead { font-size: 19px; color: #c3cedd; max-width: 720px; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 20px; border-radius: 9px; font-weight: 600; font-size: 15px;
+    border: 1px solid var(--line); color: var(--text); background: var(--card);
+  }
+  .btn:hover { text-decoration: none; background: #202b3a; }
+  .btn.primary { background: var(--ok); color: #06231a; border-color: transparent; }
+  .btn.primary:hover { background: #7ceec2; }
+
+  figure { margin: 44px 0 0; }
+  figure img {
+    width: 100%; display: block; border-radius: 12px;
+    border: 1px solid var(--line); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9);
+  }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 10px; text-align: center; }
+
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 27px; margin: 0 0 8px; letter-spacing: -.4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(238px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 18px 16px;
+  }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .tag { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ok); }
+
+  .steps { counter-reset: s; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .step { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    display: inline-grid; place-items: center; width: 26px; height: 26px;
+    border-radius: 8px; background: #1e3a33; color: var(--ok);
+    font-weight: 700; font-size: 13px; margin-bottom: 10px;
+  }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  td code { color: var(--ok); }
+
+  pre {
+    background: #0a0f16; border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.55;
+  }
+  code { font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .note {
+    border-left: 3px solid var(--warn); background: #1a1a14;
+    padding: 12px 16px; border-radius: 0 10px 10px 0; color: #e6dcc0; font-size: 15px;
+  }
+
+  details { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); padding: 14px 18px; margin-bottom: 10px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--muted); font-size: 14px; }
+  footer a { color: var(--muted); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#">PS5<span>Frame</span>Analyzer</a>
+    <nav>
+      <a href="#perche">Perché</a>
+      <a href="#funzioni">Funzioni</a>
+      <a href="#come">Come funziona</a>
+      <a href="#install">Installazione</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/blastbeng/ps5-frame-analyzer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" style="border:0">
+    <div class="pillrow">
+      <span class="pill"><b>v0.2.0</b></span>
+      <span class="pill">Windows 11 x64</span>
+      <span class="pill">Python 3.12+</span>
+      <span class="pill">PySide6 / Qt 6</span>
+      <span class="pill">Windows Graphics Capture</span>
+    </div>
+    <h1>Quanti fotogrammi <em>vedi davvero</em> nello streaming?</h1>
+    <p class="lead">
+      PS5 Frame Analyzer cattura la finestra di Chiaki-ng (o di qualsiasi app che riproduce un
+      flusso video) e stima in tempo reale quanti fotogrammi distinti il PC mostra davvero.
+      Nessuna telemetria della console, nessun aggancio al motore di gioco: solo quello che
+      arriva sullo schermo. Funziona anche senza una PS5, con la modalità demo.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/blastbeng/ps5-frame-analyzer/releases/latest">⬇ Scarica l'EXE per Windows</a>
+      <a class="btn" href="https://github.com/blastbeng/ps5-frame-analyzer">Codice su GitHub</a>
+      <a class="btn" href="https://github.com/blastbeng/ps5-frame-analyzer/blob/main/CHANGELOG.md">Changelog</a>
+    </div>
+
+    <figure>
+      <img src="img/dashboard.png" alt="Dashboard di PS5 Frame Analyzer con 60,0 FPS stimati, frame time 16,79 ms, grafici e anteprima della scena" width="1180" height="940">
+      <figcaption>Modalità demo: feed sintetico a 60 fps con due micro-stutter inseriti di proposito.</figcaption>
+    </figure>
+  </section>
+
+  <section id="perche">
+    <h2>Il problema: le scene ferme azzeravano il contatore</h2>
+    <p class="sub">
+      Un misuratore che conta i cambiamenti dell'immagine va a zero quando l'immagine non
+      cambia. È tecnicamente corretto e completamente inutile: un gioco con la telecamera
+      ferma su un menù, una cutscene o una schermata di pausa continua a renderizzare a 60 fps
+      anche se nessun pixel si muove.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <div class="tag">Prima</div>
+        <h3>0,0 FPS su schermata statica</h3>
+        <p>Le pause venivano registrate come frame time enormi: 1% low, 0,1% low e stutter
+           collassavano insieme al contatore.</p>
+      </div>
+      <div class="card">
+        <div class="tag">Ora</div>
+        <h3>Ultimo valore stabile, etichettato</h3>
+        <p>Dopo 0,75 s senza cambiamenti la scena diventa <code>static</code>: viene mostrato
+           l'ultimo FPS stabile con il badge «IMMAGINE FERMA», e le pause non entrano nelle
+           statistiche.</p>
+      </div>
+      <div class="card">
+        <div class="tag">In più</div>
+        <h3>Acquisizione misurata a parte</h3>
+        <p>La card «Acquisizione» continua a mostrare 60 frame/s: la prova che lo stream è
+           vivo anche quando l'immagine è ferma.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="funzioni">
+    <h2>Funzioni</h2>
+    <p class="sub">Tutto quello che serve per capire se lo stutter è del gioco, dello streaming o del PC.</p>
+    <div class="grid">
+      <div class="card"><h3>FPS visivi stimati</h3><p>Cadenza dei cambiamenti realmente visibili, smorzata su una finestra di 1 s.</p></div>
+      <div class="card"><h3>1% low e 0,1% low</h3><p>Percentili dei tempi tra cambiamenti: il numero che smaschera gli stutter nascosti dalla media.</p></div>
+      <div class="card"><h3>Frame time e stutter</h3><p>Media, mediana, massimo e conteggio degli intervalli oltre 1,5× la mediana (o +8 ms).</p></div>
+      <div class="card"><h3>Acquisizione separata</h3><p>Frame al secondo consegnati da Windows Graphics Capture, indipendenti dal contenuto.</p></div>
+      <div class="card"><h3>Filtro rumore regolabile</h3><p>Da 4 a 16: alza il filtro per ignorare gli artefatti di compressione, abbassalo per i movimenti sottili.</p></div>
+      <div class="card"><h3>Export CSV</h3><p>Ogni campione pubblicato finisce nel CSV, così la sessione resta dopo la chiusura dell'app.</p></div>
+      <div class="card"><h3>Modalità demo</h3><p>Feed sintetico deterministico: nessuna PS5, nessuna finestra, nessuna scheda di acquisizione.</p></div>
+      <div class="card"><h3>Self-test headless</h3><p><code>--self-test</code> verifica cadenza 60/30 fps, scene ferme, pause e rumore in CI, senza GUI.</p></div>
+    </div>
+  </section>
+
+  <section id="come">
+    <h2>Come funziona</h2>
+    <p class="sub">Pipeline volutamente semplice e tutta misurabile: niente modelli, niente GPU shader.</p>
+    <div class="steps">
+      <div class="step"><h3>1 · Cattura</h3><p>WGC consegna i frame BGRA della finestra su un thread dedicato; il buffer viene copiato nella callback.</p></div>
+      <div class="step"><h3>2 · Firma di luminanza</h3><p>Margine dell'8% per lato, riduzione e media a blocchi 4×4: una griglia stabile che non soffre di aliasing.</p></div>
+      <div class="step"><h3>3 · Rilevamento cambi</h3><p>Un frame è «nuovo» se cambia abbastanza celle e la differenza media supera la soglia: il rumore di compressione non passa.</p></div>
+      <div class="step"><h3>4 · Statistiche</h3><p>Intervalli tra cambiamenti, percentili, stutter, stato della scena e storico per i tre grafici.</p></div>
+    </div>
+    <div class="note">
+      Le pause più lunghe di 1 s chiudono un segmento: il tempo fermo non viene mai contato come
+      frame time, quindi non falsa 1% low né stutter.
+    </div>
+  </section>
+
+  <section id="metriche">
+    <h2>Le metriche, una per una</h2>
+    <table>
+      <thead><tr><th>Metrica</th><th>Cosa significa</th></tr></thead>
+      <tbody>
+        <tr><td><code>FPS visivi</code></td><td>Cambiamenti distinti al secondo nell'ultimo secondo di scena attiva.</td></tr>
+        <tr><td><code>Media cambiamenti/s</code></td><td>Media dell'intera sessione, calcolata solo sui segmenti attivi.</td></tr>
+        <tr><td><code>1% low / 0,1% low</code></td><td>FPS corrispondenti al 99° e 99,9° percentile dei tempi tra cambiamenti.</td></tr>
+        <tr><td><code>Frame time medio</code></td><td>Tempo medio tra due cambiamenti visivi consecutivi.</td></tr>
+        <tr><td><code>Acquisizione</code></td><td>Frame consegnati dalla cattura ogni secondo: misura il flusso, non il contenuto.</td></tr>
+        <tr><td><code>Frame invariati</code></td><td>Frame acquisiti senza cambiamento rilevato (percentuale e conteggio).</td></tr>
+        <tr><td><code>Stutter stimati</code></td><td>Intervalli oltre 1,5× la mediana oppure 8 ms sopra la mediana.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="install">
+    <h2>Installazione</h2>
+    <p class="sub">Tre strade, dalla più semplice alla più «smanettona».</p>
+
+    <h3>1. EXE già compilato</h3>
+    <p class="sub">
+      Scarica <a href="https://github.com/blastbeng/ps5-frame-analyzer/releases/latest">PS5FrameAnalyzer-win64.zip</a>
+      dalla release, scompattalo e avvia <code>PS5FrameAnalyzer.exe</code>. Tieni tutta la cartella:
+      accanto all'EXE ci sono le librerie Qt.
+    </p>
+
+    <h3>2. Da sorgente, con PowerShell</h3>
+<pre><code>git clone https://github.com/blastbeng/ps5-frame-analyzer
+cd ps5-frame-analyzer
+Set-ExecutionPolicy -Scope Process Bypass
+.\run.ps1</code></pre>
+
+    <h3>3. Da sorgente, a mano</h3>
+<pre><code>python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m ps5_frame_analyzer          # GUI
+python -m ps5_frame_analyzer --demo   # feed sintetico, nessuna PS5</code></pre>
+
+    <h3>Compilare l'EXE</h3>
+<pre><code>.\build-exe.ps1
+# → dist\PS5FrameAnalyzer\PS5FrameAnalyzer.exe</code></pre>
+
+    <h3>Verificare la misura senza GUI</h3>
+<pre><code>python -m ps5_frame_analyzer --self-test           # JSON con 7 controlli
+python -m ps5_frame_analyzer --self-test --verbose</code></pre>
+  </section>
+
+  <section id="faq">
+    <h2>Domande frequenti</h2>
+
+    <details>
+      <summary>Serve una PS5 (o una Switch) collegata?</summary>
+      <p>No. La modalità demo genera un gameplay sintetico a cadenza nota, con uno stutter ogni 8 s
+         e una scena congelata negli ultimi 4 s di ogni ciclo di 20 s: serve proprio a tarare e
+         verificare l'analizzatore.</p>
+    </details>
+
+    <details>
+      <summary>Serve una scheda di acquisizione?</summary>
+      <p>No. Windows Graphics Capture legge direttamente la superficie della finestra, anche se è
+         accelerata dalla GPU. Una scheda di acquisizione servirebbe solo per catturare un ingresso
+         HDMI esterno, che qui non è previsto.</p>
+    </details>
+
+    <details>
+      <summary>Perché su una schermata ferma non mostra 0 FPS?</summary>
+      <p>Perché 0 sarebbe una bugia utile solo a chi guarda il numero e non lo stream: la console
+         continua a renderizzare. L'app mostra l'ultimo valore stabile, lo etichetta come
+         «IMMAGINE FERMA» e continua a riportare i frame/s di acquisizione.</p>
+    </details>
+
+    <details>
+      <summary>Quindi misura gli FPS interni del gioco?</summary>
+      <p>No, e non lo farà: misura ciò che è visibile nel flusso catturato. Compressione,
+         frame duplicati dal codificatore, refresh del monitor e compositor di Windows fanno parte
+         del risultato. È uno strumento comparativo di fluidità, non telemetria certificata.</p>
+    </details>
+
+    <details>
+      <summary>Funziona con altre app, non solo Chiaki-ng?</summary>
+      <p>Sì: la finestra si sceglie dall'elenco, quindi vanno bene anche altri client di remote play
+         o un player video. L'unico requisito è che la finestra sia visibile e non minimizzata.</p>
+    </details>
+
+    <details>
+      <summary>I numeri sembrano bassi: da dove comincio?</summary>
+      <p>Guarda prima la card «Acquisizione»: se è molto sotto i 60 frame/s il collo di bottiglia è la
+         cattura (finestra occlusa, PC carico). Poi regola il filtro rumore e confronta lo stesso
+         gioco in due condizioni diverse, invece di fidarti del valore assoluto.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>PS5 Frame Analyzer · v0.2.0 · strumento di misura, non telemetria ufficiale Sony</span>
+    <span>
+      <a href="https://github.com/blastbeng/ps5-frame-analyzer">GitHub</a> ·
+      <a href="https://github.com/blastbeng/ps5-frame-analyzer/blob/main/CHANGELOG.md">Changelog</a> ·
+      <a href="https://github.com/blastbeng/ps5-frame-analyzer/issues">Issues</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

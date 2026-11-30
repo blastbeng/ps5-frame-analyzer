@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ps5-frame-analyzer"
+dynamic = ["version"]
+description = "Measure the frame rate a remote-play stream actually displays, from the captured window."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "blastbeng" }]
+keywords = ["chiaki", "ps5", "remote-play", "frame-rate", "windows-graphics-capture"]
+classifiers = [
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: X11 Applications :: Qt",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Video :: Capture",
+]
+dependencies = [
+    "PySide6>=6.8,<7",
+    "numpy>=2.0",
+    "windows-capture==2.0.1; sys_platform == 'win32'",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+packaging = ["PyInstaller>=6.22,<7"]
+
+[project.scripts]
+ps5-frame-analyzer = "ps5_frame_analyzer.__main__:main"
+
+[project.urls]
+Homepage = "https://blastbeng.github.io/ps5-frame-analyzer/"
+Repository = "https://github.com/blastbeng/ps5-frame-analyzer"
+Issues = "https://github.com/blastbeng/ps5-frame-analyzer/issues"
+Changelog = "https://github.com/blastbeng/ps5-frame-analyzer/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["ps5_frame_analyzer*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ps5_frame_analyzer.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

@@ -1,7 +1,22 @@
-.venv/
-build/
-dist/
+# Python
 __pycache__/
 *.py[cod]
-*.log
+*.egg-info/
+.venv/
+venv/
+
+# Tests and linters
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build artefacts
+build/
+dist/
 *.spec
+*.zip
+
+# Logs and local editor state
+*.log
+.aider*

@@ -1,1 +1,4 @@
-"""PS5 Frame Analyzer prototype."""
+"""Package entry points and version."""
+__version__ = "0.2.0"
+
+__all__ = ["__version__"]

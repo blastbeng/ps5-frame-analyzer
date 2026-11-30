@@ -24,4 +24,4 @@ if (-not (Test-Path $venvPython)) { throw 'Non trovo il Python dell’ambiente .
 & $venvPython -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Installazione delle librerie non riuscita. Controllare la connessione e riprovare.' }
 & $venvPython -m ps5_frame_analyzer
-if ($LASTEXITCODE -ne 0) { throw 'L’applicazione si è chiusa con un errore; consultare ps5-frame-analyzer.log.' }
+if ($LASTEXITCODE -ne 0) { throw 'L’applicazione si è chiusa con un errore; consultare %LOCALAPPDATA%\PS5FrameAnalyzer\ps5-frame-analyzer.log.' }

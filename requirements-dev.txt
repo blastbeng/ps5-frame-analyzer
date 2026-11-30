@@ -1,0 +1,5 @@
+# Development and test tooling. Runtime dependencies live in requirements.txt
+# (and in pyproject.toml). The test suite needs numpy only; PySide6 is optional
+# and enables the UI tests.
+pytest>=8
+ruff>=0.6
