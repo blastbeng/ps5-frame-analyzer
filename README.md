@@ -53,7 +53,8 @@ La versione 0.2.0 risolve entrambe le cose:
 
 Scarica `PS5FrameAnalyzer-win64.zip` dall'[ultima release](https://github.com/blastbeng/ps5-frame-analyzer/releases/latest),
 scompattalo e avvia `PS5FrameAnalyzer.exe`. Tieni l'intera cartella: accanto all'EXE ci sono le
-librerie Qt necessarie.
+librerie Qt necessarie. La release pubblica anche `SHA256SUMS`: confrontalo con
+`Get-FileHash PS5FrameAnalyzer-win64.zip -Algorithm SHA256`.
 
 Serve **Windows 11 x64**. La build viene prodotta da GitHub Actions a ogni tag `v*`.
 
@@ -124,7 +125,7 @@ finestra Windows ──WGC──▶ frame BGRA ──▶ firma luminanza ──�
 - `ps5_frame_analyzer/sources.py` — feed sintetico deterministico (starfield, HUD, particelle,
   proiettili) usato da demo, self-test e test.
 - `ps5_frame_analyzer/ui.py` — dashboard PySide6, grafici, export CSV, avvio CLI.
-- `ps5_frame_analyzer/selftest.py` — 7 controlli headless sulla pipeline di misura.
+- `ps5_frame_analyzer/selftest.py` — 8 controlli headless: pipeline di misura e backend WGC.
 
 Un frame conta come nuovo se cambia almeno l'1,2% delle celle **e** la differenza media supera
 1,5 livelli: il rumore di compressione (±6 livelli per pixel) non produce cambiamenti, i movimenti
@@ -137,12 +138,14 @@ movimento, uno stutter ogni 8 s e 4 s di immagine congelata ogni 20 s.
 
 ```powershell
 python -m ps5_frame_analyzer --demo        # GUI con feed sintetico
-python -m ps5_frame_analyzer --self-test   # JSON con l'esito dei 7 controlli (exit code 0/1)
+python -m ps5_frame_analyzer --self-test   # JSON con l'esito degli 8 controlli (exit code 0/1)
 python -m ps5_frame_analyzer --version
 ```
 
 Il self-test verifica cadenza 60 fps e 30 fps, tenuta dell'FPS su scena ferma, pause non conteggiate
-come frame time, frame/s di acquisizione, rumore di compressione ignorato e reset di sessione.
+come frame time, frame/s di acquisizione, rumore di compressione ignorato, reset di sessione e
+l'importabilità del backend WGC (su Windows: è lo stesso controllo che la build di release esegue
+sull'EXE pubblicato).
 
 ## Sviluppo
 
@@ -167,15 +170,17 @@ esegue lint, test e self-test su Ubuntu e Windows per ogni push e pull request.
 
 Lo script usa `.venv` se esiste, altrimenti il Python di sistema, e chiama PyInstaller con
 `--onedir --windowed --collect-all windows_capture`. Il workflow
-[`build-windows.yml`](.github/workflows/build-windows.yml) fa la stessa cosa su `windows-latest` a
-ogni tag `v*`, pubblica lo zip come artifact e lo allega alla release.
+[`build-windows.yml`](.github/workflows/build-windows.yml) fa la stessa cosa su `windows-latest`:
+verifica che nella cartella `dist` ci siano i binari nativi (`windows_capture`, pywin32, cv2 usato
+dal backend), esegue `PS5FrameAnalyzer.exe --self-test` e richiede exit code 0, poi crea lo zip e
+`SHA256SUMS`. A ogni tag `v*` allega entrambi alla release.
 
 ## Automazioni
 
 | Workflow | Quando | Cosa fa |
 | --- | --- | --- |
 | [`ci.yml`](.github/workflows/ci.yml) | push su `main`, pull request | ruff + pytest + self-test su Ubuntu e Windows |
-| [`build-windows.yml`](.github/workflows/build-windows.yml) | push su `main`, tag `v*`, manuale | test, PyInstaller, zip come artifact; su tag lo allega alla release |
+| [`build-windows.yml`](.github/workflows/build-windows.yml) | push su `main`, tag `v*`, manuale | test, PyInstaller, verifica backend WGC, smoke test del binario, zip + `SHA256SUMS` come artifact; su tag li allega alla release |
 | [`pages.yml`](.github/workflows/pages.yml) | modifiche a `docs/` su `main` | pubblica il sito su GitHub Pages |
 
 Per attivare tutto su un fork servono due impostazioni: **Settings → Pages → Source: GitHub Actions**

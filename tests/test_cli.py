@@ -33,3 +33,4 @@ def test_self_test_passes():
     assert report["ok"] is True
     names = {check["name"] for check in report["checks"]}
     assert "static_scene_holds_fps" in names
+    assert "capture_backend_available" in names

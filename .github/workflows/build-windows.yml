@@ -41,16 +41,48 @@ jobs:
         shell: pwsh
         run: ./build-exe.ps1
 
+      - name: Verify the native capture backend
+        shell: pwsh
+        run: |
+          $dist = 'dist/PS5FrameAnalyzer'
+          $files = Get-ChildItem -Path $dist -Recurse -File
+          $required = @{
+              'windows_capture/windows_capture.pyd' = @($files | Where-Object { $_.FullName -like '*\windows_capture\windows_capture.pyd' })
+              'pywin32 (win32gui)'                  = @($files | Where-Object { $_.Name -like 'win32gui*.pyd' })
+              'opencv (cv2.pyd)'                    = @($files | Where-Object { $_.Name -like 'cv2*.pyd' })
+          }
+          $missing = @($required.Keys | Where-Object { $required[$_].Count -eq 0 })
+          if ($missing.Count -gt 0) {
+              throw "Build non pubblicabile: backend nativo mancante ($($missing -join ', '))."
+          }
+          $required.Keys | ForEach-Object { Write-Host "ok: $_" }
+
+      - name: Smoke test the packaged EXE
+        shell: pwsh
+        run: |
+          $exe = 'dist/PS5FrameAnalyzer/PS5FrameAnalyzer.exe'
+          # --windowed builds have no console: only the exit code is meaningful.
+          $process = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+              throw "Self-test del binario pubblicato fallito (exit $($process.ExitCode))."
+          }
+          Write-Host "Self-test del binario: exit 0"
+
       - name: Package the app folder
         shell: pwsh
         run: |
           Compress-Archive -Path dist/PS5FrameAnalyzer/* -DestinationPath PS5FrameAnalyzer-win64.zip -Force
+          $hash = (Get-FileHash -Algorithm SHA256 PS5FrameAnalyzer-win64.zip).Hash.ToLower()
+          [IO.File]::WriteAllText("$PWD/SHA256SUMS", "$hash  PS5FrameAnalyzer-win64.zip`n")
           Get-Item PS5FrameAnalyzer-win64.zip | Select-Object Name, Length
+          Get-Content SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
           name: PS5FrameAnalyzer-win64
-          path: PS5FrameAnalyzer-win64.zip
+          path: |
+            PS5FrameAnalyzer-win64.zip
+            SHA256SUMS
           if-no-files-found: error
           retention-days: 30
 
@@ -58,6 +90,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: PS5FrameAnalyzer-win64.zip
+          files: |
+            PS5FrameAnalyzer-win64.zip
+            SHA256SUMS
           generate_release_notes: true
           fail_on_unmatched_files: true

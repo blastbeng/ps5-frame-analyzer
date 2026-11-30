@@ -21,6 +21,18 @@ def _result(name: str, ok: bool, detail: dict) -> dict:
     return {"name": name, "ok": bool(ok), "detail": detail}
 
 
+def _capture_backend_check() -> dict:
+    """Check the WGC backend imports, so a release build without it cannot pass."""
+    if sys.platform != "win32":
+        return _result("capture_backend_available", True, {"skipped": "piattaforma non Windows"})
+    try:
+        from windows_capture import WindowsCapture
+
+        return _result("capture_backend_available", True, {"backend": WindowsCapture.__module__})
+    except Exception as exc:  # pragma: no cover - exercises the packaged Windows build
+        return _result("capture_backend_available", False, {"error": f"{type(exc).__name__}: {exc}"})
+
+
 def _run_cadence(fps: float, seconds: float = 4.0) -> dict:
     feed = SyntheticGameFeed(fps=fps)
     analyzer = LiveFrameAnalyzer(12)
@@ -144,6 +156,10 @@ def run_self_test(verbose: bool = False) -> int:
             {"changes": analyzer.changes, "received": analyzer.received},
         )
     )
+
+    # 8. The packaged EXE must be able to import the native capture backend,
+    #    including its opencv dependency (windows_capture imports cv2 eagerly).
+    checks.append(_capture_backend_check())
 
     ok = all(check["ok"] for check in checks)
     report = {"ok": ok, "checks": checks}

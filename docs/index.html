@@ -208,7 +208,7 @@
       <div class="card"><h3>Filtro rumore regolabile</h3><p>Da 4 a 16: alza il filtro per ignorare gli artefatti di compressione, abbassalo per i movimenti sottili.</p></div>
       <div class="card"><h3>Export CSV</h3><p>Ogni campione pubblicato finisce nel CSV, così la sessione resta dopo la chiusura dell'app.</p></div>
       <div class="card"><h3>Modalità demo</h3><p>Feed sintetico deterministico: nessuna PS5, nessuna finestra, nessuna scheda di acquisizione.</p></div>
-      <div class="card"><h3>Self-test headless</h3><p><code>--self-test</code> verifica cadenza 60/30 fps, scene ferme, pause e rumore in CI, senza GUI.</p></div>
+      <div class="card"><h3>Self-test headless</h3><p><code>--self-test</code> verifica cadenza 60/30 fps, scene ferme, pause, rumore e backend WGC: la build di release lo esegue sull'EXE pubblicato.</p></div>
     </div>
   </section>
 
@@ -251,7 +251,8 @@
     <p class="sub">
       Scarica <a href="https://github.com/blastbeng/ps5-frame-analyzer/releases/latest">PS5FrameAnalyzer-win64.zip</a>
       dalla release, scompattalo e avvia <code>PS5FrameAnalyzer.exe</code>. Tieni tutta la cartella:
-      accanto all'EXE ci sono le librerie Qt.
+      accanto all'EXE ci sono le librerie Qt. Nella stessa release c'è <code>SHA256SUMS</code> per
+      verificare l'integrità dello zip.
     </p>
 
     <h3>2. Da sorgente, con PowerShell</h3>
@@ -272,7 +273,7 @@ python -m ps5_frame_analyzer --demo   # feed sintetico, nessuna PS5</code></pre>
 # → dist\PS5FrameAnalyzer\PS5FrameAnalyzer.exe</code></pre>
 
     <h3>Verificare la misura senza GUI</h3>
-<pre><code>python -m ps5_frame_analyzer --self-test           # JSON con 7 controlli
+<pre><code>python -m ps5_frame_analyzer --self-test           # JSON con 8 controlli
 python -m ps5_frame_analyzer --self-test --verbose</code></pre>
   </section>
 

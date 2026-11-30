@@ -43,10 +43,11 @@ class AnalyzerConfig:
     mean_delta: float = 1.5
     # Outer margin excluded from the ROI: window borders and HUD live there.
     roi_margin: float = 0.08
-    # Each signature cell averages ``cell`` x ``cell`` source pixels, sampled on
-    # a grid twice as dense: small moving objects are not lost by aliasing.
+    # Source pixels covered by one signature cell: the grid is sampled every
+    # ``sample_step // pre_scale`` pixels, so each cell averages a block of
+    # ``sample_step`` pixels. Small moving objects shift a cell instead of being
+    # lost by aliasing.
     sample_step: int = 8
-    cell: int = 4
     pre_scale: int = 2
     # Compare against a reference refreshed at least every N frames, so slow
     # pans accumulate into a detectable change instead of being filtered out.

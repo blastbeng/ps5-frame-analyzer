@@ -28,14 +28,18 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il p
 - **Modalità demo** (`Demo` nella UI o `--demo`): feed sintetico deterministico a 60 fps con hitch
   periodici e scena congelata, senza PS5, finestra o scheda di acquisizione.
 - Modulo `sources.py` con il generatore di gameplay sintetico condiviso da demo, test e self-test.
-- **Self-test headless** (`python -m ps5_frame_analyzer --self-test`, `--verbose`): 7 controlli su
-  cadenza 60/30 fps, scena ferma, pause, delivery rate, rumore di compressione e reset.
+- **Self-test headless** (`python -m ps5_frame_analyzer --self-test`, `--verbose`): 8 controlli su
+  cadenza 60/30 fps, scena ferma, pause, delivery rate, rumore di compressione, reset e importabilità
+  del backend WGC.
 - **Export CSV** della sessione (timestamp, stato, fps, held_fps, delivery_fps, frame time, stutter).
 - Flag CLI `--version` e `--log-level`; log su file in `%LOCALAPPDATA%\PS5FrameAnalyzer`.
 - Test suite `pytest` (analisi, feed sintetico, CLI, UI offscreen) e configurazione `ruff`.
 - Metadati di pacchetto in `pyproject.toml` (installabile con `pip install -e .`).
 - Workflow GitHub Actions: CI (Ubuntu + Windows: lint, test, self-test), build Windows con
   PyInstaller e release automatica su tag `v*`, deploy della documentazione su GitHub Pages.
+- La build di release non pubblica più un EXE senza backend: verifica i binari nativi in `dist`
+  (`windows_capture`, pywin32, cv2), esegue `PS5FrameAnalyzer.exe --self-test` e richiede exit code 0,
+  allega alla release anche `SHA256SUMS`.
 - Sito del progetto su https://blastbeng.github.io/ps5-frame-analyzer/.
 
 ### Modificato
